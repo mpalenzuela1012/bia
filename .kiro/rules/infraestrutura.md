@@ -1,200 +1,201 @@
-# Regras de Infraestrutura - Projeto BIA
+# Infrastructure Rules - BIA Project
 
-## Arquitetura Base
-- **Plataforma:** ECS com cluster de instâncias EC2
-- **Evolução:** Iniciar sem ALB → Evoluir para incluir ALB
+## Base Architecture
+- **Platform:** ECS with a cluster of EC2 instances
+- **Evolution:** Start without ALB → Evolve to include ALB
 
-## Tipos de Instância
+## Instance Types
 - **RDS (Database):** t3.micro
-- **EC2 (ECS Cluster) — Cenário 1 e 2:** t3.micro
-- **EC2 (ECS Cluster) — Cenário 3 (awsvpc):** t3.small (necessário por conta do limite de ENIs no modo awsvpc)
+- **EC2 (ECS Cluster) — Scenario 1 and 2:** t3.micro
+- **EC2 (ECS Cluster) — Scenario 3 (awsvpc):** t3.small (required because of the ENI limit in awsvpc mode)
 
-## Filosofia de Simplicidade
-- **Público-alvo:** Alunos em aprendizado
-- **Abordagem:** Simplicidade acima de complexidade
-- **Objetivo:** Facilitar compreensão de quem está na etapa inicial da jornada
+## Simplicity Philosophy
+- **Target audience:** Students who are learning
+- **Approach:** Simplicity over complexity
+- **Goal:** Make things easy to understand for people at the beginning of the journey
 
-## Recursos Avançados - NÃO INCLUIR
-- **Secrets Manager:** É um estágio mais avançado do aprendizado
-- **Multi-AZ deployments:** Manter configuração simples
-- **Auto Scaling complexo:** Usar configurações básicas
+## Advanced Resources - DO NOT INCLUDE
+- **Secrets Manager:** It is a more advanced stage of the learning path
+- **Multi-AZ deployments:** Keep the configuration simple
+- **Complex Auto Scaling:** Use basic settings
 
-## Availability Zones (Cenário com ALB)
-- **Zonas utilizadas:** Apenas zona A e zona B da região
-- **ALB:** Configurado nas subnets da zona A e zona B
-- **EC2 (ECS):** 1 instância na zona A + 1 instância na zona B
-- **Motivo:** Simplicidade para o aluno, alta disponibilidade mínima com 2 zonas e redução de custo com IPv4 público no ALB
+## Availability Zones (Scenario with ALB)
+- **Zones used:** Only zone A and zone B of the region
+- **ALB:** Configured in the subnets of zone A and zone B
+- **EC2 (ECS):** 1 instance in zone A + 1 instance in zone B
+- **Reason:** Simplicity for the student, minimum high availability with 2 zones, and lower cost for public IPv4 on the ALB
 
-## Padrão de Nomenclatura
+## Naming Standard
 
-### Prefixo Padrão
-- **Prefixo:** `bia` (nome do projeto)
+### Default Prefix
+- **Prefix:** `bia` (project name)
 
-### Nomenclatura de Recursos ECS
-- **Cluster com ALB:** `cluster-bia-alb`
-- **Cluster sem ALB:** `cluster-bia`
-- **Task Definition com ALB:** `task-def-bia-alb` (prefixo task-def e sufixo -alb)
-- **Task Definition sem ALB:** `task-def-bia` (prefixo task-def)
-- **Service:** `service-bia` (sem alb)
-- **Service:** `service-bia-alb` (com alb)
+### ECS Resource Naming
+- **Cluster with ALB:** `cluster-bia-alb`
+- **Cluster without ALB:** `cluster-bia`
+- **Task Definition with ALB:** `task-def-bia-alb` (task-def prefix and -alb suffix)
+- **Task Definition without ALB:** `task-def-bia` (task-def prefix)
+- **Service:** `service-bia` (without ALB)
+- **Service:** `service-bia-alb` (with ALB)
 
-### Configuração do Container (Task Definition)
+### Container Configuration (Task Definition)
 - **Memory Soft Limit:** 400 MB
 - **CPU:** 1 vCPU (1024 units)
-- **Nota:** Configuração na área do container, NÃO na parte de Fargate/Task size
+- **Note:** Set this in the container section, NOT in the Fargate/Task size section
 
-### Estratégia de Deploy (ECS Service)
-- **Tipo:** Rolling Update
+### Deploy Strategy (ECS Service)
+- **Type:** Rolling Update
 - **Minimum healthy percent:** 50%
 - **Maximum percent:** 100%
-- **AZ Rebalancing:** Desativado
+- **AZ Rebalancing:** Disabled
 
 ### Target Group (ALB)
-- **Deregistration Delay:** 30 segundos
-- **Cenário 2 (com ALB):** `tg-bia-alb` — tipo instance
-- **Cenário 3 (com ALB + Cache):** `tg-bia-app` — tipo ip (necessário para awsvpc)
+- **Deregistration Delay:** 30 seconds
+- **Scenario 2 (with ALB):** `tg-bia-alb` — type instance
+- **Scenario 3 (with ALB + Cache):** `tg-bia-app` — type ip (required for awsvpc)
 
-### Sufixos dos Security Groups
+### Security Group Suffixes
 
-#### Cenário 1: Sem ALB (Inicial)
+#### Scenario 1: Without ALB (Initial)
 - **Database (RDS):** `bia-db`
 - **EC2 (ECS Cluster):** `bia-web`
 
-#### Cenário 2: Com ALB (Evolução)
+#### Scenario 2: With ALB (Evolution)
 - **Database (RDS):** `bia-db`
 - **Application Load Balancer:** `bia-alb`
 - **EC2 (ECS Cluster):** `bia-ec2`
 
-#### Cenário 3: Com ALB + Cache (Evolução com Cache)
+#### Scenario 3: With ALB + Cache (Evolution with Cache)
 - **Database (RDS):** `bia-db`
 - **Application Load Balancer:** `bia-alb`
 - **EC2 (ECS Cluster):** `bia-cluster`
-- **Serviço da aplicação (ECS):** `bia-app`
-- **Serviço de cache (ECS):** `bia-cache`
+- **Application service (ECS):** `bia-app`
+- **Cache service (ECS):** `bia-cache`
 
-## Nomenclatura de Serviços ECS (Cenário 3: Com ALB + Cache)
+## ECS Service Naming (Scenario 3: With ALB + Cache)
 - **Cluster:** `cluster-bia-app`
-- **Serviço da aplicação:** `service-bia-app`
-- **Serviço de cache:** `service-bia-cache`
+- **Application service:** `service-bia-app`
+- **Cache service:** `service-bia-cache`
 
-### Network Mode (Cenário 3)
-- **Modo:** `awsvpc` — cada task recebe ENI própria com IP privado dedicado
-- **Impacto:** Security Groups aplicados diretamente na ENI da task, não na EC2
-- **EC2 (bia-cluster):** inbound vazio — controle de acesso é feito nos SGs das tasks
+### Network Mode (Scenario 3)
+- **Mode:** `awsvpc` — each task gets its own ENI with a dedicated private IP
+- **Impact:** Security Groups are applied directly to the task ENI, not to the EC2 instance
+- **EC2 (bia-cluster):** empty inbound — access control is done in the task SGs
 
-### Service Discovery — Cache (Cenário 3)
-- **Serviço:** `service-bia-cache` registrado no AWS Cloud Map
-- **Acesso:** `service-bia-app` resolve o endereço do cache via DNS interno (Cloud Map)
-- **Benefício:** Sem necessidade de hardcodar IP do cache como variável de ambiente
-- **Alternativa possível:** Em vez de cache como serviço ECS, poderia ser utilizado o **Amazon ElastiCache** (Redis/Memcached gerenciado), que oferece alta disponibilidade e gerenciamento automático — porém é um estágio mais avançado do aprendizado
+### Service Discovery — Cache (Scenario 3)
+- **Service:** `service-bia-cache` registered in AWS Cloud Map
+- **Access:** `service-bia-app` resolves the cache address through internal DNS (Cloud Map)
+- **Benefit:** No need to hardcode the cache IP as an environment variable
+- **Possible alternative:** Instead of running the cache as an ECS service, **Amazon ElastiCache** (managed Redis/Memcached) could be used. It offers high availability and automatic management — but it is a more advanced stage of the learning path
 
-## Regras de Security Groups
+## Security Group Rules
 
-### Padrão de Descrição das Inbound Rules
-- **Formato obrigatório:** "acesso vindo de (nome do security group)"
-- **Exemplo:** "acesso vindo de bia-dev"
-- **Aplicação:** APENAS para inbound rules
+### Inbound Rule Description Standard
+- **Mandatory format:** the description text is Portuguese and must be written exactly as `"acesso vindo de (nome do security group)"` (meaning "access coming from (security group name)")
+- **Example:** `"acesso vindo de bia-dev"`
+- **Applies to:** ONLY inbound rules
+- **Why the text stays in Portuguese:** the existing security groups already use this text, so new rules must match them. Do not translate the description strings in AWS.
 
 ### Database (bia-db)
 **Inbound Rules:**
-- **Porta:** 5432 (PostgreSQL)
+- **Port:** 5432 (PostgreSQL)
 - **Sources:** 
-  - `bia-dev` → Descrição: "acesso vindo de bia-dev"
-  - `bia-ec2` (quando com ALB) → Descrição: "acesso vindo de bia-ec2"
-  - `bia-web` (quando sem ALB) → Descrição: "acesso vindo de bia-web"
-  - `bia-app` (quando com ALB + Cache) → Descrição: "acesso vindo de bia-app"
+  - `bia-dev` → Description: "acesso vindo de bia-dev"
+  - `bia-ec2` (when with ALB) → Description: "acesso vindo de bia-ec2"
+  - `bia-web` (when without ALB) → Description: "acesso vindo de bia-web"
+  - `bia-app` (when with ALB + Cache) → Description: "acesso vindo de bia-app"
 
-### EC2 com ALB (bia-ec2)
+### EC2 with ALB (bia-ec2)
 **Inbound Rules:**
-- **Protocolo:** All TCP
-- **Source:** `bia-alb` → Descrição: "acesso vindo de bia-alb"
-- **Motivo:** Portas aleatórias do ECS Service
+- **Protocol:** All TCP
+- **Source:** `bia-alb` → Description: "acesso vindo de bia-alb"
+- **Reason:** Random ports of the ECS Service
 
-### EC2 com ALB + Cache (bia-cluster)
-**Inbound Rules:** nenhuma — controle de acesso feito nos SGs das tasks via awsvpc
+### EC2 with ALB + Cache (bia-cluster)
+**Inbound Rules:** none — access control is done in the task SGs via awsvpc
 **Outbound:** `0.0.0.0/0`
 
-### Serviço da aplicação (bia-app) — Cenário 3
+### Application service (bia-app) — Scenario 3
 **Inbound Rules:**
-- **Porta:** 8080
-- **Source:** `bia-alb` → Descrição: "acesso vindo de bia-alb"
+- **Port:** 8080
+- **Source:** `bia-alb` → Description: "acesso vindo de bia-alb"
 
-### Serviço de cache (bia-cache) — Cenário 3
+### Cache service (bia-cache) — Scenario 3
 **Inbound Rules:**
-- **Porta:** 6379 (Redis)
-- **Source:** `bia-app` → Descrição: "acesso vindo de bia-app"
+- **Port:** 6379 (Redis)
+- **Source:** `bia-app` → Description: "acesso vindo de bia-app"
 
 ### Application Load Balancer (bia-alb)
 **Inbound Rules:**
-- **Porta:** 80/443
-- **Source:** 0.0.0.0/0 → Descrição: "acesso público HTTP/HTTPS"
+- **Port:** 80/443
+- **Source:** 0.0.0.0/0 → Description: "acesso público HTTP/HTTPS" (Portuguese for "public HTTP/HTTPS access"; keep the text as is)
 
-## EC2 de Desenvolvimento (bia-dev)
+## Development EC2 (bia-dev)
 
-### Configuração da Instância
-- **Nome (Tag Name):** `bia-dev`
-- **Tipo:** `t3.micro`
-- **AMI:** Amazon Linux 2023 (última versão disponível)
+### Instance Configuration
+- **Name (Tag Name):** `bia-dev`
+- **Type:** `t3.micro`
+- **AMI:** Amazon Linux 2023 (latest available version)
 - **Key Pair:** `bia-dev`
 - **Security Group:** `bia-dev`
-- **IAM Instance Profile:** `role-acesso-ssm` (obrigatório para acesso via SSM)
-- **Região:** `us-east-1` (Virginia)
-- **Subnet:** zona A (`us-east-1a`)
-- **IP Público:** habilitado
+- **IAM Instance Profile:** `role-acesso-ssm` (mandatory for SSM access)
+- **Region:** `us-east-1` (Virginia)
+- **Subnet:** zone A (`us-east-1a`)
+- **Public IP:** enabled
 
 ### User Data
 - **Script:** `scripts/user_data_ec2_zona_a.sh`
-- **O script instala:**
+- **The script installs:**
   - Docker + Docker Compose v2.23.3
   - Git, jq
   - AWS CLI v2
   - Node.js 24.x (LTS) + npm
-  - Python 3.11 + uv (para MCP servers da AWS)
-  - Swap de 4GB (128M × 32)
-  - Adiciona `ec2-user` e `ssm-user` ao grupo `docker`
+  - Python 3.11 + uv (for the AWS MCP servers)
+  - 4GB swap (128M × 32)
+  - Adds `ec2-user` and `ssm-user` to the `docker` group
 
-### Lançamento via AWS CLI (run-instances) — Regras Obrigatórias
+### Launching via AWS CLI (run-instances) — Mandatory Rules
 
-#### IAM Instance Profile — sempre associar `role-acesso-ssm`
-- **Obrigatório** para que o SSM Agent consiga registrar a instância e permitir `ssm start-session`
-- **Parâmetro CLI:** `--iam-instance-profile Name=role-acesso-ssm`
-- Sem essa role, o comando `aws ssm start-session --target <id>` retorna erro de instância não encontrada
+#### IAM Instance Profile — always attach `role-acesso-ssm`
+- **Mandatory** so that the SSM Agent can register the instance and allow `ssm start-session`
+- **CLI parameter:** `--iam-instance-profile Name=role-acesso-ssm`
+- Without this role, the command `aws ssm start-session --target <id>` returns an instance-not-found error
 
-#### User Data — passar sempre em base64 inline
-- A AWS CLI **não aceita `file://`** para `--user-data` em ambientes restritos (ex: MCP/agentes)
-- **Solução:** Encodar o script em base64 e passar o conteúdo diretamente no parâmetro
-- **Comando para gerar:** `base64 -i scripts/user_data_ec2_zona_a.sh | tr -d '\n'`
+#### User Data — always pass it as inline base64
+- The AWS CLI **does not accept `file://`** for `--user-data` in restricted environments (e.g., MCP/agents)
+- **Solution:** Encode the script in base64 and pass the content directly in the parameter
+- **Command to generate it:** `base64 -i scripts/user_data_ec2_zona_a.sh | tr -d '\n'`
 
-#### Parâmetro de quantidade — usar `--count`, NÃO `--min-count` / `--max-count`
-- O MCP/CLI deste projeto **não aceita** `--min-count` e `--max-count`
-- **Correto:** `--count 1`
-- **Errado:** `--min-count 1 --max-count 1` → causa erro de validação imediato
+#### Quantity parameter — use `--count`, NOT `--min-count` / `--max-count`
+- The MCP/CLI of this project **does not accept** `--min-count` and `--max-count`
+- **Correct:** `--count 1`
+- **Wrong:** `--min-count 1 --max-count 1` → causes an immediate validation error
 
-#### IP público + Subnet — usar `--network-interfaces`, NÃO combinação direta
-- Usar `--associate-public-ip-address` junto com `--subnet-id` e `--security-group-ids` **causa erro** `InvalidParameterCombination`
-- **Solução obrigatória:** Passar tudo pelo parâmetro `--network-interfaces`:
+#### Public IP + Subnet — use `--network-interfaces`, NOT a direct combination
+- Using `--associate-public-ip-address` together with `--subnet-id` and `--security-group-ids` **causes the error** `InvalidParameterCombination`
+- **Mandatory solution:** Pass everything through the `--network-interfaces` parameter:
   ```
   --network-interfaces "DeviceIndex=0,SubnetId=<subnet-id>,Groups=<sg-id>,AssociatePublicIpAddress=true"
   ```
-- **Não usar** `--subnet-id`, `--security-group-ids` ou `--associate-public-ip-address` como parâmetros separados quando quiser IP público
+- **Do not use** `--subnet-id`, `--security-group-ids` or `--associate-public-ip-address` as separate parameters when you want a public IP
 
-#### AMI Amazon Linux 2023 — buscar via SSM Parameter Store
-- Usar `describe-images` com filtros pode falhar ou ser lento
-- **Método confiável e rápido:**
+#### Amazon Linux 2023 AMI — look it up in SSM Parameter Store
+- Using `describe-images` with filters can fail or be slow
+- **Reliable and fast method:**
   ```
   aws ssm get-parameter \
     --region us-east-1 \
     --name "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64" \
     --query "Parameter.Value"
   ```
-- Sempre retorna a AMI mais recente disponível na região sem depender de filtros
+- It always returns the latest available AMI in the region without depending on filters
 
-## Banco de Dados
-- **Aproveitamento:** Usar banco existente na infraestrutura
-- **Não criar:** Novos recursos RDS nos templates
-- **Security Group:** Manter `bia-db` preparado para conexão
+## Database
+- **Reuse:** Use the existing database in the infrastructure
+- **Do not create:** New RDS resources in the templates
+- **Security Group:** Keep `bia-db` ready for connections
 
-### Observações
-- As regras seguem o princípio de menor privilégio
-- Security Groups referenciam outros Security Groups para maior flexibilidade
-- Configuração permite evolução da arquitetura sem grandes mudanças
+### Notes
+- The rules follow the principle of least privilege
+- Security Groups reference other Security Groups for more flexibility
+- The configuration allows the architecture to evolve without major changes

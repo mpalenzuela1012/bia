@@ -1,81 +1,81 @@
-# Regras de Pipeline - Projeto BIA
+# Pipeline Rules - BIA Project
 
-## Definição de Pipeline
-Sempre que falarmos de **pipeline** para este projeto, estamos nos referindo à combinação de:
-- **AWS CodePipeline** (orquestração)
-- **AWS CodeBuild** (build e deploy)
+## Pipeline Definition
+Whenever we talk about the **pipeline** for this project, we mean the combination of:
+- **AWS CodePipeline** (orchestration)
+- **AWS CodeBuild** (build and deploy)
 
-## Arquitetura do Pipeline
+## Pipeline Architecture
 
-### Componentes Principais
-1. **Source Stage:** GitHub como repositório de código
-2. **Build Stage:** CodeBuild para build da aplicação
-3. **Deploy Stage:** Deploy automático para ECS
+### Main Components
+1. **Source Stage:** GitHub as the code repository
+2. **Build Stage:** CodeBuild to build the application
+3. **Deploy Stage:** Automatic deploy to ECS
 
-### Configuração Base
-- **Buildspec:** Já configurado no arquivo `buildspec.yml` na raiz do projeto
-- **ECR:** Registry para armazenar imagens Docker
-- **ECS:** Target de deploy da aplicação
+### Base Configuration
+- **Buildspec:** Already configured in the `buildspec.yml` file at the project root
+- **ECR:** Registry to store Docker images
+- **ECS:** Deploy target of the application
 
-## Fluxo do Pipeline
+## Pipeline Flow
 
 ### 1. Source (GitHub)
-- Trigger automático em push para branch principal
-- Webhook configurado para detectar mudanças
+- Automatic trigger on push to the main branch
+- Webhook configured to detect changes
 
 ### 2. Build (CodeBuild)
-- Executa comandos definidos no `buildspec.yml`
-- Build da imagem Docker
-- Push da imagem para ECR
+- Runs the commands defined in `buildspec.yml`
+- Builds the Docker image
+- Pushes the image to ECR
 
 ### 3. Deploy (ECS)
-- Deploy automático da nova imagem
-- Rolling update do serviço ECS
-- Health check da aplicação
+- Automatic deploy of the new image
+- Rolling update of the ECS service
+- Application health check
 
-## Configurações Importantes
+## Important Settings
 
-### Variáveis de Ambiente
-- Configuradas no CodeBuild project
-- Variáveis específicas por ambiente (dev/prod)
+### Environment Variables
+- Configured in the CodeBuild project
+- Environment-specific variables (dev/prod)
 
-### Permissões IAM
-- Role do CodeBuild com permissões para:
-  - ECR (push/pull de imagens)
-  - ECS (deploy de serviços)
+### IAM Permissions
+- CodeBuild role with permissions for:
+  - ECR (push/pull of images)
+  - ECS (service deploy)
 
-### Monitoramento
-- CloudWatch Logs para logs do build
-- Métricas de build e deploy
+### Monitoring
+- CloudWatch Logs for build logs
+- Build and deploy metrics
 
-## Boas Práticas
+## Best Practices
 
 ### Performance
-- Cache de dependências do npm
-- Otimização de layers do Docker
+- npm dependency cache
+- Docker layer optimization
 
-### Confiabilidade
-- Health checks após deploy
-- Rollback automático em caso de falha
+### Reliability
+- Health checks after deploy
+- Automatic rollback on failure
 
-## Troubleshooting Comum
+## Common Troubleshooting
 
 ### Build Failures
-- Verificar logs no CloudWatch
-- Validar permissões IAM
-- Confirmar configuração do buildspec.yml
+- Check the logs in CloudWatch
+- Validate IAM permissions
+- Confirm the buildspec.yml configuration
 
 ### Deploy Issues
-- Verificar health checks do ECS
-- Validar configuração do service
-- Confirmar conectividade com RDS
+- Check the ECS health checks
+- Validate the service configuration
+- Confirm connectivity with RDS
 
-## Evolução do Pipeline
+## Pipeline Evolution
 
-### Fase Inicial
-- Pipeline simples: Source → Build → Deploy
-- Deploy direto para ECS
+### Initial Phase
+- Simple pipeline: Source → Build → Deploy
+- Direct deploy to ECS
 
-### Fase Avançada
-- Múltiplos ambientes (dev/staging/prod)
-- Aprovações manuais para produção
+### Advanced Phase
+- Multiple environments (dev/staging/prod)
+- Manual approvals for production
